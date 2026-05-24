@@ -1,0 +1,19 @@
+// Configurações do Firebase do seu Projeto
+// ATENÇÃO: Substitua os dados abaixo com as credenciais obtidas no console do seu Firebase!
+const firebaseConfig = {
+    apiKey: "SUA_API_KEY_AQUI",
+    authDomain: "seu-projeto.firebaseapp.com",
+    projectId: "seu-projeto",
+    storageBucket: "seu-projeto.appspot.com",
+    messagingSenderId: "SEU_SENDER_ID",
+    appId: "SEU_APP_ID"
+};
+
+// Inicializa o Firebase se ainda não foi inicializado
+if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+}
+
+// Referências Globais para o Auth e Firestore Database
+const auth = firebase.auth();
+const db = firebase.firestore();

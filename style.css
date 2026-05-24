@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campelo Medicina Inteligente</title>
+    <!-- CSS Externo -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDK (v9 Compat ou via CDN Scripts para facilidade de uso em páginas estáticas do GitHub Pages) -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <!-- Bibliotecas para geração de PDF sem bugs de corte ou elementos faltando -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+
+    <!-- Tela de Autenticação (Login / Registro) -->
+    <div id="auth-container" class="auth-box">
+        <div class="auth-header">
+            <i class="fa-solid fa-user-md logo-icon"></i>
+            <h2>Campelo Medicina Inteligente</h2>
+            <p id="auth-subtitle">Entre na sua conta para acessar suas anotações</p>
+        </div>
+
+        <!-- Formulário de Login -->
+        <form id="login-form">
+            <div class="input-group">
+                <label for="login-email"><i class="fa-solid fa-envelope"></i> E-mail</label>
+                <input type="email" id="login-email" required placeholder="seu@email.com">
+            </div>
+            <div class="input-group">
+                <label for="login-password"><i class="fa-solid fa-lock"></i> Senha</label>
+                <input type="password" id="login-password" required placeholder="Sua senha">
+            </div>
+            <button type="submit" class="btn-primary">Entrar</button>
+            <p class="auth-toggle">Não tem uma conta? <a href="#" id="go-to-register">Registre-se aqui</a></p>
+        </form>
+
+        <!-- Formulário de Registro -->
+        <form id="register-form" class="hidden">
+            <div class="input-group">
+                <label for="register-name"><i class="fa-solid fa-user"></i> Nome Completo</label>
+                <input type="text" id="register-name" required placeholder="Seu nome">
+            </div>
+            <div class="input-group">
+                <label for="register-email"><i class="fa-solid fa-envelope"></i> E-mail</label>
+                <input type="email" id="register-email" required placeholder="seu@email.com">
+            </div>
+            <div class="input-group">
+                <label for="register-password"><i class="fa-solid fa-lock"></i> Senha</label>
+                <input type="password" id="register-password" required placeholder="Mínimo 6 caracteres">
+            </div>
+            <button type="submit" class="btn-primary">Criar Conta</button>
+            <p class="auth-toggle">Já tem uma conta? <a href="#" id="go-to-login">Faça Login</a></p>
+        </form>
+    </div>
+
+    <!-- Painel Principal do Sistema (Apenas visível após login e verificação) -->
+    <div id="app-container" class="hidden">
+        <header class="main-header">
+            <div class="header-left">
+                <i class="fa-solid fa-heart-pulse header-logo"></i>
+                <h1>Painel Médico Inteligente</h1>
+            </div>
+            <div class="header-right">
+                <span id="user-display-name">Médico(a)</span>
+                <button id="btn-logout" class="btn-secondary"><i class="fa-solid fa-right-from-bracket"></i> Sair</button>
+            </div>
+        </header>
+
+        <main class="dashboard-layout">
+            <!-- Área de Trabalho / Prontuário / Anotações -->
+            <section class="content-area" id="printable-content">
+                <div class="document-card">
+                    <div class="doc-header">
+                        <h2><i class="fa-solid fa-file-medical"></i> Registro de Consulta & Anotações Clínicas</h2>
+                        <span class="badge">Sincronizado na Nuvem</span>
+                    </div>
+
+                    <!-- Campos de Dados -->
+                    <div class="form-grid">
+                        <div class="input-field">
+                            <label>Nome do Paciente</label>
+                            <input type="text" id="patient-name" placeholder="Digite o nome completo">
+                        </div>
+                        <div class="input-field">
+                            <label>Data do Atendimento</label>
+                            <input type="date" id="consultation-date">
+                        </div>
+                    </div>
+
+                    <!-- Área de Anotações Críticas (Onde ocorriam bugs de sumir texto no PDF) -->
+                    <div class="notes-section">
+                        <label for="clinical-notes"><i class="fa-solid fa-pen-to-square"></i> Evolução Clínica / Diagnóstico / Conduta</label>
+                        <textarea id="clinical-notes" placeholder="Digite detalhadamente o histórico, sintomas, exame físico, hipótese diagnóstica e plano de tratamento..."></textarea>
+                    </div>
+
+                    <div class="notes-section">
+                        <label for="prescription-notes"><i class="fa-solid fa-pills"></i> Prescrição Médica & Recomendações</label>
+                        <textarea id="prescription-notes" placeholder="1. Medicamento X --------- Tomar 1 comprimido de 12h/12h por 7 dias.&#10;2. Repouso..."></textarea>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Barra Lateral de Ações -->
+            <aside class="sidebar-actions">
+                <div class="action-card">
+                    <h3><i class="fa-solid fa-sliders"></i> Ações Disponíveis</h3>
+                    <p class="info-text">Seus dados são salvos automaticamente na sua conta para que você possa abrir em qualquer dispositivo.</p>
+                    
+                    <button id="btn-save-cloud" class="btn-action btn-cloud">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Forçar Sincronização
+                    </button>
+                    
+                    <button id="btn-generate-pdf" class="btn-action btn-pdf">
+                        <i class="fa-solid fa-file-pdf"></i> Gerar PDF Completo
+                    </button>
+                </div>
+
+                <div class="status-card">
+                    <h4>Status da Conta</h4>
+                    <div id="email-verification-status" class="status-indicator">
+                        <!-- Preenchido via JS -->
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Scripts da Aplicação -->
+    <script src="js/firebase-config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
